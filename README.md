@@ -18,13 +18,13 @@ pip install -r requirements.txt
 
 ## Run
 ```bash
-python run_all.py            # full run, about 20 min, needs about 4 GB of free RAM
-python run_all.py --quick    # quick check (5% of the training data only), about 2 min, about 1 GB of RAM
+python run_all.py            # full run: about 15 min, about 2.5 GB of RAM
+python run_all.py --quick    # quick check (5% of the training data only): about 2 min, about 1 GB of RAM
 ```
 The first run downloads the dataset (`all_data_with_identities.csv`, about 273 MB) from the
 [Hugging Face mirror](https://huggingface.co/datasets/shlomihod/civil-comments-wilds/resolve/main/all_data_with_identities.csv)
 into `data/` (not committed). If the download fails, save that file as `data/all_data_with_identities.csv` yourself.
-Times were measured on an 8-core CPU; a laptop may take somewhat longer.
+Times were measured on an 8-core CPU with Python 3.13; a laptop may take somewhat longer. (With Python 3.10 the full run needs about 4 GB of RAM.)
 
 The full run trains Method 1 on 100%, 25% and 5% of the training data, evaluates each on the full test set,
 and prints the results table below. It writes:
