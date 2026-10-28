@@ -1,0 +1,24 @@
+17:52:46 [f100] train n=269037
+17:56:07 [f100] features (269037, 371638), nnz=161,656,999, featurize 201s
+17:57:19 [f100] C=0.25: val AUROC=0.9233, fit 44s, iters 68
+17:58:48 [f100] C=1.0: val AUROC=0.9242, fit 88s, iters 122
+18:01:24 [f100] C=4.0: val AUROC=0.9163, fit 156s, iters 281
+18:01:24 [f100] best C=1.0; shared-protocol threshold=0.6982 (val_tune macro-F1 0.7955); full-val threshold would be 0.6561
+18:02:06 [f100] TEST full: macroF1=0.7817 AUROC=0.9230 P=0.6180 R=0.6073 WGA=0.5278 (christian_toxic)
+18:02:06 [f100] TEST sub3000: macroF1=0.7655 AUROC=0.8758 WGA=0.5204 (christian_toxic)
+18:02:06 [f25] train n=67259
+18:03:11 [f25] features (67259, 341676), nnz=40,505,178, featurize 65s
+18:03:43 [f25] C=0.25: val AUROC=0.9016, fit 4s, iters 30
+18:03:51 [f25] C=1.0: val AUROC=0.9067, fit 8s, iters 52
+18:04:14 [f25] C=4.0: val AUROC=0.9024, fit 23s, iters 146
+18:04:14 [f25] best C=1.0; shared-protocol threshold=0.5404 (val_tune macro-F1 0.7682); full-val threshold would be 0.5701
+18:04:57 [f25] TEST full: macroF1=0.7601 AUROC=0.9046 P=0.5273 R=0.6467 WGA=0.5532 (christian_toxic)
+18:04:57 [f25] TEST sub3000: macroF1=0.7472 AUROC=0.8481 WGA=0.5157 (white_nontoxic)
+18:04:57 [f5] train n=13452
+18:05:10 [f5] features (13452, 119140), nnz=7,910,552, featurize 13s
+18:07:29 [f5] C=0.25: val AUROC=0.8659, fit 1s, iters 23
+18:07:30 [f5] C=1.0: val AUROC=0.8717, fit 1s, iters 47
+18:07:31 [f5] C=4.0: val AUROC=0.8696, fit 1s, iters 57
+18:07:32 [f5] best C=1.0; shared-protocol threshold=0.6090 (val_tune macro-F1 0.7423); full-val threshold would be 0.5059
+18:08:13 [f5] TEST full: macroF1=0.7136 AUROC=0.8646 P=0.5734 R=0.4180 WGA=0.3444 (christian_toxic)
+18:08:13 [f5] TEST sub3000: macroF1=0.6872 AUROC=0.8113 WGA=0.3258 (christian_toxic)

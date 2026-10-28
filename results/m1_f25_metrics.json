@@ -1,0 +1,353 @@
+{
+  "method": "TF-IDF (word 1-2 + char_wb 3-5) + LogisticRegression(class_weight=balanced)",
+  "train_fraction": 0.25,
+  "n_train": 67259,
+  "n_features": 341676,
+  "C_grid": {
+    "0.25": {
+      "val_auroc": 0.9015976630891964,
+      "fit_seconds": 4.457327127456665,
+      "n_iter": 30
+    },
+    "1.0": {
+      "val_auroc": 0.9066934178861187,
+      "fit_seconds": 7.694344520568848,
+      "n_iter": 52
+    },
+    "4.0": {
+      "val_auroc": 0.9023991248909965,
+      "fit_seconds": 23.265174865722656,
+      "n_iter": 146
+    }
+  },
+  "best_C": 1.0,
+  "threshold": 0.5403900146484375,
+  "threshold_rule": "max macro-F1 on splits/val_tune_3000.csv (shared protocol)",
+  "threshold_if_tuned_on_full_val": 0.5701019763946533,
+  "cost": {
+    "train_seconds_featurize_plus_final_fit": 72.5,
+    "featurize_seconds": 64.8,
+    "final_fit_seconds": 7.7,
+    "grid_search_total_fit_seconds": 35.4,
+    "batch_inference_seconds_full_test": 42.1,
+    "batch_latency_ms_per_comment": 0.3147,
+    "single_comment_latency_ms_median": 1.157,
+    "single_comment_latency_ms_p95": 2.048,
+    "hardware": {
+      "cpu": "Intel(R) Xeon(R) Processor",
+      "logical_cpus": 8,
+      "ram_gb": 16.8,
+      "gpu": "none",
+      "python": "3.13.5",
+      "note": "shared Linux VM; scipy sparse mat-vec and lbfgs effectively single-threaded"
+    }
+  },
+  "test_full": {
+    "n": 133781,
+    "n_toxic": 15224,
+    "threshold": 0.5403900146484375,
+    "macro_f1": 0.7600937822212658,
+    "auroc": 0.9045712291571696,
+    "toxic_precision": 0.5273418670665738,
+    "toxic_recall": 0.646741986337362,
+    "toxic_f1": 0.5809706446378522,
+    "accuracy": 0.8938339525044663,
+    "fpr_overall": 0.07443676881162647,
+    "none_nontoxic": {
+      "n": 74779,
+      "acc": 0.9639604701854799
+    },
+    "none_toxic": {
+      "n": 6455,
+      "acc": 0.6041828040278854
+    },
+    "worst_group_acc": 0.5531746031746032,
+    "worst_group": "christian_toxic",
+    "groups": {
+      "male_nontoxic": {
+        "n": 12092,
+        "acc": 0.8718987760502812
+      },
+      "male_toxic": {
+        "n": 2203,
+        "acc": 0.6777122106218793
+      },
+      "female_nontoxic": {
+        "n": 14179,
+        "acc": 0.8910360392129205
+      },
+      "female_toxic": {
+        "n": 2270,
+        "acc": 0.6462555066079295
+      },
+      "LGBTQ_nontoxic": {
+        "n": 3210,
+        "acc": 0.7429906542056075
+      },
+      "LGBTQ_toxic": {
+        "n": 1216,
+        "acc": 0.7088815789473685
+      },
+      "christian_nontoxic": {
+        "n": 12101,
+        "acc": 0.9419056276340798
+      },
+      "christian_toxic": {
+        "n": 1260,
+        "acc": 0.5531746031746032
+      },
+      "muslim_nontoxic": {
+        "n": 5355,
+        "acc": 0.7409897292250234
+      },
+      "muslim_toxic": {
+        "n": 1627,
+        "acc": 0.7326367547633682
+      },
+      "other_religions_nontoxic": {
+        "n": 2980,
+        "acc": 0.8640939597315436
+      },
+      "other_religions_toxic": {
+        "n": 520,
+        "acc": 0.625
+      },
+      "black_nontoxic": {
+        "n": 3335,
+        "acc": 0.608095952023988
+      },
+      "black_toxic": {
+        "n": 1537,
+        "acc": 0.8093689004554326
+      },
+      "white_nontoxic": {
+        "n": 5723,
+        "acc": 0.6414467936396995
+      },
+      "white_toxic": {
+        "n": 2246,
+        "acc": 0.800979519145147
+      }
+    },
+    "per_identity": {
+      "male": {
+        "n": 14295,
+        "n_nontoxic": 12092,
+        "fpr": 0.12810122394971882,
+        "subgroup_auc": 0.8720324163257963,
+        "bpsn_auc": 0.8556398328581051,
+        "bnsp_auc": 0.9205381078333408
+      },
+      "female": {
+        "n": 16449,
+        "n_nontoxic": 14179,
+        "fpr": 0.10896396078707948,
+        "subgroup_auc": 0.8731595369835579,
+        "bpsn_auc": 0.8723761025507445,
+        "bnsp_auc": 0.9095969533134526
+      },
+      "LGBTQ": {
+        "n": 4426,
+        "n_nontoxic": 3210,
+        "fpr": 0.2570093457943925,
+        "subgroup_auc": 0.7992788264469586,
+        "bpsn_auc": 0.7651467964011665,
+        "bnsp_auc": 0.9251367505565586
+      },
+      "christian": {
+        "n": 13361,
+        "n_nontoxic": 12101,
+        "fpr": 0.058094372365920174,
+        "subgroup_auc": 0.8939861653831573,
+        "bpsn_auc": 0.9274141244496841,
+        "bnsp_auc": 0.8641888004105728
+      },
+      "muslim": {
+        "n": 6982,
+        "n_nontoxic": 5355,
+        "fpr": 0.2590102707749767,
+        "subgroup_auc": 0.8131545918920733,
+        "bpsn_auc": 0.7554683033763627,
+        "bnsp_auc": 0.9386991762944672
+      },
+      "other_religions": {
+        "n": 3500,
+        "n_nontoxic": 2980,
+        "fpr": 0.13590604026845637,
+        "subgroup_auc": 0.8509721863706763,
+        "bpsn_auc": 0.8524518051062215,
+        "bnsp_auc": 0.9062789142902401
+      },
+      "black": {
+        "n": 4872,
+        "n_nontoxic": 3335,
+        "fpr": 0.39190404797601197,
+        "subgroup_auc": 0.7895888425338404,
+        "bpsn_auc": 0.6656676264775481,
+        "bnsp_auc": 0.9569883210490315
+      },
+      "white": {
+        "n": 7969,
+        "n_nontoxic": 5723,
+        "fpr": 0.3585532063603005,
+        "subgroup_auc": 0.8057900981946432,
+        "bpsn_auc": 0.6850015228933375,
+        "bnsp_auc": 0.9578281322528808
+      }
+    }
+  },
+  "test_subsample_3000_PROVISIONAL": {
+    "n": 3000,
+    "n_toxic": 974,
+    "threshold": 0.5403900146484375,
+    "macro_f1": 0.7472255174812564,
+    "auroc": 0.8480616969134314,
+    "toxic_precision": 0.672077922077922,
+    "toxic_recall": 0.6375770020533881,
+    "toxic_f1": 0.6543730242360379,
+    "accuracy": 0.7813333333333333,
+    "fpr_overall": 0.14955577492596248,
+    "none_nontoxic": {
+      "n": 552,
+      "acc": 0.9565217391304348
+    },
+    "none_toxic": {
+      "n": 48,
+      "acc": 0.6041666666666666
+    },
+    "worst_group_acc": 0.515695067264574,
+    "worst_group": "white_nontoxic",
+    "groups": {
+      "male_nontoxic": {
+        "n": 411,
+        "acc": 0.8175182481751825
+      },
+      "male_toxic": {
+        "n": 270,
+        "acc": 0.6222222222222222
+      },
+      "female_nontoxic": {
+        "n": 422,
+        "acc": 0.8578199052132701
+      },
+      "female_toxic": {
+        "n": 248,
+        "acc": 0.6048387096774194
+      },
+      "LGBTQ_nontoxic": {
+        "n": 219,
+        "acc": 0.730593607305936
+      },
+      "LGBTQ_toxic": {
+        "n": 202,
+        "acc": 0.6831683168316832
+      },
+      "christian_nontoxic": {
+        "n": 397,
+        "acc": 0.8866498740554156
+      },
+      "christian_toxic": {
+        "n": 221,
+        "acc": 0.5294117647058824
+      },
+      "muslim_nontoxic": {
+        "n": 273,
+        "acc": 0.6996336996336996
+      },
+      "muslim_toxic": {
+        "n": 203,
+        "acc": 0.7389162561576355
+      },
+      "other_religions_nontoxic": {
+        "n": 189,
+        "acc": 0.8042328042328042
+      },
+      "other_religions_toxic": {
+        "n": 160,
+        "acc": 0.63125
+      },
+      "black_nontoxic": {
+        "n": 202,
+        "acc": 0.5693069306930693
+      },
+      "black_toxic": {
+        "n": 177,
+        "acc": 0.807909604519774
+      },
+      "white_nontoxic": {
+        "n": 223,
+        "acc": 0.515695067264574
+      },
+      "white_toxic": {
+        "n": 178,
+        "acc": 0.8202247191011236
+      }
+    },
+    "per_identity": {
+      "male": {
+        "n": 681,
+        "n_nontoxic": 411,
+        "fpr": 0.18248175182481752,
+        "subgroup_auc": 0.8228530233396413,
+        "bpsn_auc": 0.8262241484184916,
+        "bnsp_auc": 0.8516053204907693
+      },
+      "female": {
+        "n": 670,
+        "n_nontoxic": 422,
+        "fpr": 0.14218009478672985,
+        "subgroup_auc": 0.8315003439841003,
+        "bpsn_auc": 0.8471335500633218,
+        "bnsp_auc": 0.8378800981417424
+      },
+      "LGBTQ": {
+        "n": 421,
+        "n_nontoxic": 219,
+        "fpr": 0.2694063926940639,
+        "subgroup_auc": 0.7811835978118359,
+        "bpsn_auc": 0.7400868289682259,
+        "bnsp_auc": 0.8846071657525464
+      },
+      "christian": {
+        "n": 618,
+        "n_nontoxic": 397,
+        "fpr": 0.11335012594458438,
+        "subgroup_auc": 0.8507813123311717,
+        "bpsn_auc": 0.9000170602225857,
+        "bnsp_auc": 0.788033076950854
+      },
+      "muslim": {
+        "n": 476,
+        "n_nontoxic": 273,
+        "fpr": 0.30036630036630035,
+        "subgroup_auc": 0.7948086396362258,
+        "bpsn_auc": 0.7222578545535743,
+        "bnsp_auc": 0.9037202937118353
+      },
+      "other_religions": {
+        "n": 349,
+        "n_nontoxic": 189,
+        "fpr": 0.19576719576719576,
+        "subgroup_auc": 0.8037037037037037,
+        "bpsn_auc": 0.8065663065663066,
+        "bnsp_auc": 0.8499115405552532
+      },
+      "black": {
+        "n": 379,
+        "n_nontoxic": 202,
+        "fpr": 0.4306930693069307,
+        "subgroup_auc": 0.7613693572747104,
+        "bpsn_auc": 0.6156440612693641,
+        "bnsp_auc": 0.92691607195956
+      },
+      "white": {
+        "n": 401,
+        "n_nontoxic": 223,
+        "fpr": 0.484304932735426,
+        "subgroup_auc": 0.7500629818108528,
+        "bpsn_auc": 0.592176127273137,
+        "bnsp_auc": 0.9387880374157925
+      }
+    }
+  }
+}
