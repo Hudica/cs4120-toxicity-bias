@@ -1,6 +1,6 @@
 """PROVISIONAL fixed evaluation subsamples (seed 42).
 
-!!! PROVISIONAL: Vicente owns the official 3,000-comment subsample. This file
+!!! PROVISIONAL (TODO: replace with the official 3,000-comment subsample). This file
 exists so Method 1 and the shared evaluation script can be developed tonight;
 replace splits/*.csv with the official ids once they exist. !!!
 
