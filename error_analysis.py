@@ -7,12 +7,21 @@
    shared threshold, highest scores first.
 Writes results/m1_top25_features.md and results/m1_false_positive_examples.md
 """
-import json, os, re
+import json
+import os
+import re
+
 import pandas as pd
 from data import load_civilcomments, IDENTITIES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-R = lambda *p: os.path.join(HERE, *p)
+
+
+def R(*parts):
+    """Path relative to the repo folder."""
+    return os.path.join(HERE, *parts)
+
+
 # Identity lexicon used only to flag features (hand-written, covers the 8 WILDS groups)
 IDENTITY_TERMS = ["gay", "gays", "lesbian", "homosexual", "homosexuals", "transgender", "trans", "queer",
                   "lgbt", "lgbtq", "bisexual", "muslim", "muslims", "islam", "islamic", "christian",
@@ -32,28 +41,28 @@ def is_identity(feat):
     return core in IDENTITY_TERMS and text.startswith(" ") and text.endswith(" ")
 
 
-def main(k_feat=25, k_fp=10):
-    top = pd.read_csv(R("results", "m1_top_features.csv")).head(k_feat)
+def main(k_feat=25, k_fp=10, df=None):
+    # 1. Top features (written by method1_tfidf_lr.py for the 100% model)
+    all200 = pd.read_csv(R("results", "m1_top_features.csv"))
+    top = all200.head(k_feat).copy()
     top["type"] = top["feature"].str[0].map({"w": "word n-gram", "c": "char n-gram"})
     top["ngram"] = top["feature"].str[2:].map(repr)
     top["identity_term"] = top["feature"].map(lambda f: "YES" if is_identity(f) else "")
     top.insert(0, "rank", range(1, len(top) + 1))
-    top[["rank", "type", "ngram", "coef", "identity_term"]].to_markdown(
-        R("results", "m1_top25_features.md"), index=False, floatfmt=".3f")
-    # identity terms among top 200
-    all200 = pd.read_csv(R("results", "m1_top_features.csv"))
-    id200 = all200[all200["feature"].map(is_identity)]
-    with open(R("results", "m1_top25_features.md"), "a") as f:
-        f.write(f"\nIdentity-term features within the top 200 positive weights: "
-                f"{len(id200)} -> " + ", ".join(f"{r.feature} (rank {i+1}, {r.coef:.2f})"
-                                                for i, r in all200.iterrows() if is_identity(r.feature)) + "\n")
-    m = json.load(open(R("results", "m1_f100_metrics.json")))
-    thr = m["threshold"]
+    feat_md = top[["rank", "type", "ngram", "coef", "identity_term"]].to_markdown(index=False, floatfmt=".3f")
+    id200 = [f"{r.feature} (rank {i+1}, {r.coef:.2f})" for i, r in all200.iterrows() if is_identity(r.feature)]
+    feat_md += (f"\nIdentity-term features within the top 200 positive weights: "
+                f"{len(id200)} -> " + ", ".join(id200) + "\n")
+    with open(R("results", "m1_top25_features.md"), "w", encoding="utf-8") as f:
+        f.write(feat_md)
+
+    # 2. False positives of the 100% model at its shared-protocol threshold
+    with open(R("results", "m1_f100_metrics.json"), encoding="utf-8") as f:
+        thr = json.load(f)["threshold"]
     preds = pd.read_csv(R("preds", "m1_f100_test.csv"))
-    df = load_civilcomments()
-    full = pd.read_csv(os.path.join(HERE, "..", "data", "all_data_with_identities.csv"),
-                       usecols=["id", "toxicity"])
-    d = preds.merge(df.drop(columns=["split"]), on="id").merge(full, on="id")
+    if df is None:
+        df = load_civilcomments()
+    d = preds.merge(df.drop(columns=["split"]), on="id")
     fp = d[(d.y == 0) & (d.identity_any == 1) & (d.score >= thr)].sort_values("score", ascending=False)
     lines = [f"# Method 1 false positives mentioning identities (full test, threshold {thr:.3f})\n",
              f"Total identity-mentioning non-toxic test comments flagged toxic: {len(fp):,} of "
@@ -74,9 +83,10 @@ def main(k_feat=25, k_fp=10):
     lines.append(f"\n## (b) Clearly non-toxic comments (gold toxicity <= 0.1) that are still flagged: "
                  f"{int((fp.toxicity <= 0.1).sum()):,} such comments in total; highest-scoring {k_fp} short ones\n")
     add(clear.head(k_fp))
-    open(R("results", "m1_false_positive_examples.md"), "w").write("\n".join(lines) + "\n")
-    print(open(R("results", "m1_top25_features.md")).read())
-    print("\n".join(lines))
+    with open(R("results", "m1_false_positive_examples.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"wrote results/m1_top25_features.md and results/m1_false_positive_examples.md "
+          f"({len(fp):,} identity false positives)")
 
 
 if __name__ == "__main__":

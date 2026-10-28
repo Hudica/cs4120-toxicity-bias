@@ -9,23 +9,32 @@ Work in progress for the CS4120 (Fall 2026) final project. We compare three toxi
 | 3. Zero-shot Llama Guard 3 | TODO |
 
 ## Setup
+Python 3.11 or newer (3.10 also works, see `requirements.txt`). CPU only, no GPU needed.
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install pandas numpy scipy scikit-learn matplotlib tabulate jinja2
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-## Data
-The dataset is too large to commit. Download `all_data_with_identities.csv` (about 273 MB) from the
+## Run
+```bash
+python run_all.py            # full run, about 20 min, needs about 4 GB of free RAM
+python run_all.py --quick    # quick check (5% of the training data only), about 2 min, about 1 GB of RAM
+```
+The first run downloads the dataset (`all_data_with_identities.csv`, about 273 MB) from the
 [Hugging Face mirror](https://huggingface.co/datasets/shlomihod/civil-comments-wilds/resolve/main/all_data_with_identities.csv)
-and put it at `../data/all_data_with_identities.csv`, or set `CIVILCOMMENTS_CSV=/path/to/file.csv`.
+into `data/` (not committed). If the download fails, save that file as `data/all_data_with_identities.csv` yourself.
+Times were measured on an 8-core CPU; a laptop may take somewhat longer.
 
-## How to run (from this folder)
-1. `python make_subsample.py`: builds the evaluation subsamples in `splits/`.
-2. `python method1_tfidf_lr.py --fractions 1.0 0.25 0.05`: trains Method 1 and writes predictions and metrics.
-3. `python error_analysis.py`: lists top features and example false positives.
-4. `python make_figures_tables.py`: builds the results tables and figures.
+The full run trains Method 1 on 100%, 25% and 5% of the training data, evaluates each on the full test set,
+and prints the results table below. It writes:
+- `preds/`: predicted toxicity scores for the val and test comments.
+- `results/`: metrics per run (`m1_f100_metrics.json`, ...), a log, the results tables, top features and example false positives.
+- `figures/`: per-identity false positive rates, bias AUCs, learning curve, toxic rate by identity.
 
-`evaluate.py` is the shared evaluation script. Every method uses the same threshold-tuning set and the same metrics (macro-F1, AUROC, worst-group accuracy, and per-identity bias AUCs and false positive rates).
+The quick mode only rewrites the 5% outputs.
+
+`evaluate.py` is the shared evaluation script. Every method uses the same threshold-tuning set (`splits/val_tune_3000.csv`) and the same metrics (macro-F1, AUROC, worst-group accuracy, and per-identity bias AUCs and false positive rates).
 
 ## Initial results (Method 1, full test set)
 | Train data | Macro-F1 | AUROC | Worst-group accuracy |

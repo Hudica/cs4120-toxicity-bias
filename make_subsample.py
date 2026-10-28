@@ -1,8 +1,7 @@
 """PROVISIONAL fixed evaluation subsamples (seed 42).
 
-!!! PROVISIONAL (TODO: replace with the official 3,000-comment subsample). This file
-exists so Method 1 and the shared evaluation script can be developed tonight;
-replace splits/*.csv with the official ids once they exist. !!!
+PROVISIONAL: placeholder until the official 3,000-comment subsample exists (TODO).
+The files are committed; run_all.py only rebuilds them if they are missing.
 
 Writes (ids only):
   splits/test_subsample_3000_PROVISIONAL.csv
@@ -56,9 +55,10 @@ def stratified_identity_subsample(df, seed=SEED, per_cell=PER_CELL, n_none=N_NON
     return pd.DataFrame({"id": ids}), n_ident
 
 
-def main():
+def main(df=None):
     os.makedirs(OUT, exist_ok=True)
-    df = load_civilcomments()
+    if df is None:
+        df = load_civilcomments()
     for split in ("test", "val"):
         d = get_split(df, split)
         sub, n_ident = stratified_identity_subsample(d)
