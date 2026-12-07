@@ -1,0 +1,24 @@
+{
+  "name": "l4_4k_lr1e-4",
+  "train": "data/train_20k.csv",
+  "n_train": 4000,
+  "lr": 0.0001,
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "batch": 32,
+  "steps": 125,
+  "epochs": 1.0,
+  "mix": 0.5,
+  "drop_band": null,
+  "trainable_params": 13631488,
+  "dev_auroc_step0": 0.819384212755875,
+  "best": {
+    "dev_auroc": 0.9235136335025406,
+    "step": 125
+  },
+  "train_s": 458.84178471565247,
+  "train_gpu_hours": 0.12745605130990345,
+  "peak_mem_gb": 21.73668670654297,
+  "device": "NVIDIA GeForce RTX 5090"
+}

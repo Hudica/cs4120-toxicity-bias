@@ -1,0 +1,9 @@
+# Method 3 (Llama Guard 3 8B), on top of the repo's requirements.txt.
+# Versions used for the reported results (Python 3.10, Windows, RTX 5090 / CUDA 12.8).
+# RTX 50-series GPUs need a CUDA 12.8 build of PyTorch, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+# (we used the nightly 2.8.0.dev20250413+cu128; any torch >= 2.7 with cu128 should work).
+transformers==4.53.1
+peft==0.16.0
+accelerate==1.15.0
+safetensors==0.5.3

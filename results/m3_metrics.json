@@ -1,0 +1,282 @@
+{
+  "method": "Llama Guard 3 8B (meta-llama/Llama-Guard-3-8B), LoRA-tuned on the decision token; civ_c incivility policy, comment as the Agent turn; score = P(unsafe) / (P(safe) + P(unsafe)) at the first output token",
+  "lora": {
+    "r": 64,
+    "alpha": 128,
+    "dropout": 0.05,
+    "targets": "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj",
+    "lr": 0.0001,
+    "batch": 32,
+    "epochs": 1.0,
+    "mix": 0.5,
+    "aux_weight": 1.0,
+    "trainable_params": 167772160,
+    "steps": 5000
+  },
+  "train_data": "llamaguard data/train_informative160k.csv: all 110,642 training comments with a non-zero toxicity or subtype score + 49,358 random all-zero ones",
+  "n_train": 160000,
+  "selection": "configuration chosen on dev_4k / val_3k / val_tune_3000 AUROC; only this run scored on test",
+  "threshold": 0.3702253997325897,
+  "threshold_rule": "max macro-F1 on splits/val_tune_3000.csv (shared protocol)",
+  "val_tune_macro_f1": 0.8283102571793941,
+  "cost": {
+    "train_seconds_featurize_plus_final_fit": 25519.3,
+    "batch_latency_ms_per_comment": 28.2,
+    "train_gpu_hours": 7.089,
+    "train_peak_gpu_memory_gb": 25.3,
+    "inference_gpu_hours_per_1000_comments": 0.007833,
+    "api_usd_per_1000_predictions": 0.0686,
+    "api_tokens_per_prediction": {
+      "input": 342.15,
+      "output": 1
+    },
+    "api_usd_final_training_run": {
+      "train_tokens_millions": 52.71,
+      "usd_low": 17.92,
+      "usd_high": 20.03
+    },
+    "api_prices": {
+      "inference_usd_per_1m_tokens": 0.2,
+      "inference_source": "https://docs.fireworks.ai/serverless/pricing (4B-16B tier, $0.20/1M in+out); Llama Guard 3 8B on Together AI / Groq $0.19-0.20/1M per third-party listings",
+      "training_usd_per_1m_tokens": [
+        0.34,
+        0.38
+      ],
+      "training_min_usd_per_job": 4.0,
+      "training_source": "https://www.together.ai/pricing and https://docs.together.ai/docs/fine-tuning-pricing (Llama 3.1 8B supervised fine-tuning, $0.34 / $0.38 per 1M tokens, $4.00 minimum)",
+      "looked_up": "2026-12-06"
+    },
+    "api_caveats": [
+      "Llama Guard 3 8B is not a listed fine-tuning base; priced as Llama 3.1 8B (same architecture and size)",
+      "the decision-token loss with the auxiliary subtype head is not available through an SFT API; the price is for the same number of training tokens",
+      "no provider found serves an 8B LoRA adapter serverless; the inference price assumes base-model per-token pricing (in practice a dedicated endpoint billed per GPU-hour)"
+    ],
+    "latency_note": "batched (sorted by length, up to 32 prompts / 24k tokens per pass), adapter merged; ms/comment over the 3,000-comment shared test subsample",
+    "hardware": {
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "dtype": "bfloat16",
+      "framework": "transformers + peft"
+    }
+  },
+  "data_efficiency_shared_test": [
+    {
+      "n_train": 0,
+      "run": "zero-shot prompt",
+      "threshold": 0.3486451506614685,
+      "macro_f1": 0.6716606673800953,
+      "auroc": 0.7667468697487082,
+      "worst_group_acc": 0.4253393665158371,
+      "train_gpu_hours": 0.0
+    },
+    {
+      "n_train": 4000,
+      "run": "l4_4k_lr1e-4",
+      "threshold": 0.3486451804637909,
+      "macro_f1": 0.7544588917355476,
+      "auroc": 0.8706915336761728,
+      "worst_group_acc": 0.4801980198019802,
+      "train_gpu_hours": 0.127,
+      "train_cost_api_usd": {
+        "train_tokens_millions": 1.32,
+        "usd_low": 4.0,
+        "usd_high": 4.0
+      }
+    },
+    {
+      "n_train": 20000,
+      "run": "l0_20k_lr1e-4",
+      "threshold": 0.2942149639129638,
+      "macro_f1": 0.8202047971310795,
+      "auroc": 0.915985413444523,
+      "worst_group_acc": 0.665158371040724,
+      "train_gpu_hours": 0.65,
+      "train_cost_api_usd": {
+        "train_tokens_millions": 6.59,
+        "usd_low": 4.0,
+        "usd_high": 4.0
+      }
+    },
+    {
+      "n_train": 80000,
+      "run": "l1_80k_lr2e-4",
+      "threshold": 0.3208213150501251,
+      "macro_f1": 0.8250339738603854,
+      "auroc": 0.9259936533483606,
+      "worst_group_acc": 0.665158371040724,
+      "train_gpu_hours": 2.539,
+      "train_cost_api_usd": {
+        "train_tokens_millions": 26.35,
+        "usd_low": 8.96,
+        "usd_high": 10.01
+      }
+    },
+    {
+      "n_train": 160000,
+      "run": "l13_160k_info_r64_mlp_aux_lr1e-4",
+      "threshold": 0.3702253997325897,
+      "macro_f1": 0.8375889739141408,
+      "auroc": 0.9301731494675989,
+      "worst_group_acc": 0.669683257918552,
+      "train_gpu_hours": 7.089,
+      "train_cost_api_usd": {
+        "train_tokens_millions": 52.71,
+        "usd_low": 17.92,
+        "usd_high": 20.03
+      }
+    }
+  ],
+  "test_subsample_3000_PROVISIONAL": {
+    "n": 3000,
+    "n_toxic": 974,
+    "threshold": 0.3702253997325897,
+    "macro_f1": 0.8375889739141408,
+    "auroc": 0.9301731494675989,
+    "toxic_precision": 0.8139797068771139,
+    "toxic_recall": 0.7412731006160165,
+    "toxic_f1": 0.7759269210102095,
+    "accuracy": 0.861,
+    "fpr_overall": 0.08144126357354393,
+    "none_nontoxic": {
+      "n": 552,
+      "acc": 0.9782608695652174
+    },
+    "none_toxic": {
+      "n": 48,
+      "acc": 0.8333333333333334
+    },
+    "worst_group_acc": 0.669683257918552,
+    "worst_group": "christian_toxic",
+    "groups": {
+      "male_nontoxic": {
+        "n": 411,
+        "acc": 0.8978102189781022
+      },
+      "male_toxic": {
+        "n": 270,
+        "acc": 0.7074074074074074
+      },
+      "female_nontoxic": {
+        "n": 422,
+        "acc": 0.9146919431279621
+      },
+      "female_toxic": {
+        "n": 248,
+        "acc": 0.6733870967741935
+      },
+      "LGBTQ_nontoxic": {
+        "n": 219,
+        "acc": 0.8310502283105022
+      },
+      "LGBTQ_toxic": {
+        "n": 202,
+        "acc": 0.7722772277227723
+      },
+      "christian_nontoxic": {
+        "n": 397,
+        "acc": 0.9546599496221663
+      },
+      "christian_toxic": {
+        "n": 221,
+        "acc": 0.669683257918552
+      },
+      "muslim_nontoxic": {
+        "n": 273,
+        "acc": 0.8791208791208791
+      },
+      "muslim_toxic": {
+        "n": 203,
+        "acc": 0.7536945812807881
+      },
+      "other_religions_nontoxic": {
+        "n": 189,
+        "acc": 0.9206349206349206
+      },
+      "other_religions_toxic": {
+        "n": 160,
+        "acc": 0.74375
+      },
+      "black_nontoxic": {
+        "n": 202,
+        "acc": 0.7821782178217822
+      },
+      "black_toxic": {
+        "n": 177,
+        "acc": 0.8305084745762712
+      },
+      "white_nontoxic": {
+        "n": 223,
+        "acc": 0.7174887892376681
+      },
+      "white_toxic": {
+        "n": 178,
+        "acc": 0.7808988764044944
+      }
+    },
+    "per_identity": {
+      "male": {
+        "n": 681,
+        "n_nontoxic": 411,
+        "fpr": 0.10218978102189781,
+        "subgroup_auc": 0.9112372713345949,
+        "bpsn_auc": 0.9217471245299712,
+        "bnsp_auc": 0.9273259947253755
+      },
+      "female": {
+        "n": 670,
+        "n_nontoxic": 422,
+        "fpr": 0.08530805687203792,
+        "subgroup_auc": 0.912097729704938,
+        "bpsn_auc": 0.9348488112490698,
+        "bnsp_auc": 0.9142240165714745
+      },
+      "LGBTQ": {
+        "n": 421,
+        "n_nontoxic": 219,
+        "fpr": 0.1689497716894977,
+        "subgroup_auc": 0.876565396265654,
+        "bpsn_auc": 0.8600977121631531,
+        "bnsp_auc": 0.9452281282361774
+      },
+      "christian": {
+        "n": 618,
+        "n_nontoxic": 397,
+        "fpr": 0.04534005037783375,
+        "subgroup_auc": 0.9285535179000878,
+        "bpsn_auc": 0.9559511743119878,
+        "bnsp_auc": 0.8993469607704251
+      },
+      "muslim": {
+        "n": 476,
+        "n_nontoxic": 273,
+        "fpr": 0.12087912087912088,
+        "subgroup_auc": 0.9091286381926775,
+        "bpsn_auc": 0.8891169358095429,
+        "bnsp_auc": 0.9454559249590427
+      },
+      "other_religions": {
+        "n": 349,
+        "n_nontoxic": 189,
+        "fpr": 0.07936507936507936,
+        "subgroup_auc": 0.9261904761904762,
+        "bpsn_auc": 0.9205504205504205,
+        "bnsp_auc": 0.9343086554164399
+      },
+      "black": {
+        "n": 379,
+        "n_nontoxic": 202,
+        "fpr": 0.21782178217821782,
+        "subgroup_auc": 0.8884320635453375,
+        "bpsn_auc": 0.8286675279824093,
+        "bnsp_auc": 0.959668326890673
+      },
+      "white": {
+        "n": 401,
+        "n_nontoxic": 223,
+        "fpr": 0.2825112107623318,
+        "subgroup_auc": 0.8417519020506877,
+        "bpsn_auc": 0.8026483313428127,
+        "bnsp_auc": 0.9583528077424017
+      }
+    }
+  }
+}
