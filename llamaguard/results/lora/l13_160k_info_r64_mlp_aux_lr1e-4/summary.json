@@ -1,0 +1,27 @@
+{
+  "name": "l13_160k_info_r64_mlp_aux_lr1e-4",
+  "train": "data/train_informative160k.csv",
+  "n_train": 160000,
+  "lr": 0.0001,
+  "r": 64,
+  "alpha": 128,
+  "dropout": 0.05,
+  "targets": "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj",
+  "batch": 32,
+  "steps": 5000,
+  "epochs": 1.0,
+  "mix": 0.5,
+  "drop_band": null,
+  "aux_weight": 1.0,
+  "annot_weight": false,
+  "trainable_params": 167772160,
+  "dev_auroc_step0": 0.819384212755875,
+  "best": {
+    "dev_auroc": 0.9631038027336412,
+    "step": 5000
+  },
+  "train_s": 25519.296784877777,
+  "train_gpu_hours": 7.088693551354938,
+  "peak_mem_gb": 25.307018280029297,
+  "device": "NVIDIA GeForce RTX 5090"
+}

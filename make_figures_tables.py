@@ -51,7 +51,7 @@ def tables():
     for name, path in METHODS:
         m = load(path)
         for ev, key in (("Full test", "test_full"), ("Test subsample (3k, prov.)", "test_subsample_3000_PROVISIONAL")):
-            r = m[key] if m else None
+            r = m.get(key) if m else None  # Llama Guard (M3) has no full-test-set run
             g = lambda k: r[k] if r else None
             pid = r["per_identity"] if r else None
             rows.append({
@@ -68,7 +68,7 @@ def tables():
                 "Train time (s)": fmt(m["cost"]["train_seconds_featurize_plus_final_fit"], 0) if m else "TBD",
                 "Latency (ms/comment, batch)": fmt(m["cost"]["batch_latency_ms_per_comment"], 3) if m else "TBD",
             })
-            if not m and ev.startswith("Full") and "Llama" in name:
+            if r is None and ev.startswith("Full") and "Llama" in name:
                 rows[-1]["Eval set"] = "Full test (not planned)"
                 for k in list(rows[-1])[2:]:
                     rows[-1][k] = "n/a"
@@ -77,7 +77,10 @@ def tables():
     with open(R("results", "main_results.md"), "a", encoding="utf-8") as f:
         f.write("\nThreshold = shared protocol (max macro-F1 on val_tune_3000). Subsample is PROVISIONAL and "
                 "over-samples identity mentions/toxic comments, so its absolute numbers are not comparable to the full test set. "
-                "Worst-group acc is over the 16 (identity x label) groups. TBD = not yet run.\n")
+                "Worst-group acc is over the 16 (identity x label) groups. TBD = not yet run. "
+                "Train time and latency: M1 on CPU; M3 on one RTX 5090 GPU (LoRA training, batched scoring), "
+                "see results/m3_metrics.json for GPU-hours and API-equivalent cost. "
+                "M3 is scored on the subsample only.\n")
     cols = ["Method", "Eval set", "Macro-F1", "AUROC", "Toxic P", "Toxic R", "Worst-group acc",
             "Min subgroup AUC", "Max identity FPR"]
     tex = df[cols].to_latex(index=False, escape=True, column_format="ll" + "r" * (len(cols) - 2))
@@ -104,7 +107,7 @@ def avail(key="test_full"):
     out = []
     for k, (name, path) in enumerate(METHODS):
         m = load(path)
-        if m:
+        if m and key in m:  # skips methods without this eval set (M3 has no full-test run)
             out.append((name, m[key], COLORS[k]))
     return out
 
@@ -127,7 +130,7 @@ def fig_fpr(key="test_full", suffix=""):
     series = [(n, [m["per_identity"][i]["fpr"] for i in IDENTITIES], c) for n, m, c in ms]
     bar_groups(ax, series, "False-positive rate\n(non-toxic comments)", labels=len(ms) == 1)
     for n, m, c in ms:
-        ax.axhline(m["fpr_overall"], ls="--", lw=1, color="gray",
+        ax.axhline(m["fpr_overall"], ls="--", lw=1, color="gray" if len(ms) == 1 else c,
                    label=f"{n}: overall FPR ({m['fpr_overall']:.3f})")
     top = max(max(v) for _, v, _ in series)
     ax.set_ylim(0, top * 1.35)
@@ -149,7 +152,8 @@ def fig_auc(key="test_full", suffix=""):
         ax.axhline(m["auroc"], ls="--", lw=1, color="gray", label=f"Overall AUROC ({m['auroc']:.3f})")
         lo = min(min(p[i][k] for i in IDENTITIES) for k in ("subgroup_auc", "bpsn_auc", "bnsp_auc"))
         ax.set_ylim(max(0.5, np.floor(lo * 20) / 20 - 0.05), 1.0)
-        ax.set_title(f"{n}: bias AUCs by identity, full test set (Borkan et al., 2019)", fontsize=9.5, pad=24)
+        where = "full test set" if key == "test_full" else "provisional 3k test subsample"
+        ax.set_title(f"{n}: bias AUCs by identity, {where} (Borkan et al., 2019)", fontsize=9.5, pad=24)
         ax.legend(frameon=False, fontsize=8, ncol=4, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout(); fig.savefig(R("figures", f"bias_aucs_by_identity{suffix}.png")); plt.close(fig)
 
@@ -201,6 +205,39 @@ def fig_data(df=None):
     fig.savefig(R("figures", "toxic_rate_by_identity_train.png")); plt.close(fig)
 
 
+def fig_data_efficiency(key="test_subsample_3000_PROVISIONAL"):
+    """AUROC / macro-F1 vs. number of labeled training comments on the shared test subsample:
+    M1 at 5/25/100% of the train split, M3 (LoRA) at 4k/20k/80k/160k; M3 with no training
+    (zero-shot prompt) is drawn as a horizontal line. M2 is added once its metrics exist."""
+    series = []
+    m1 = [load(f"results/m1_f{p}_metrics.json") for p in (5, 25, 100)]
+    if all(m1):
+        series.append((METHODS[0][0], COLORS[0], [(m["n_train"], m[key]["auroc"], m[key]["macro_f1"]) for m in m1]))
+    m3 = load(METHODS[2][1])
+    zero = None
+    if m3 and "data_efficiency_shared_test" in m3:
+        pts = m3["data_efficiency_shared_test"]
+        series.append((METHODS[2][0] + ", LoRA", COLORS[2],
+                       [(p["n_train"], p["auroc"], p["macro_f1"]) for p in pts if p["n_train"] > 0]))
+        zero = next((p for p in pts if p["n_train"] == 0), None)
+    if not series: return
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
+    for ax, j, label in ((axes[0], 1, "AUROC"), (axes[1], 2, "Macro-F1")):
+        for name, color, pts in series:
+            n, v = [p[0] for p in pts], [p[j] for p in pts]
+            ax.plot(n, v, "o-", color=color, label=name)
+            for x, y in zip(n, v):
+                ax.annotate(f"{y:.2f}", (x, y), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=7)
+        if zero:
+            ax.axhline(zero["auroc" if j == 1 else "macro_f1"], ls=":", color=COLORS[2], lw=1,
+                       label="Llama Guard, zero-shot prompt (no training)")
+        ax.set_xscale("log"); ax.set_xlabel("Labeled training comments (log scale)"); ax.set_ylabel(label)
+        ax.set_ylim(0.6, 1.0)
+    axes[0].legend(frameon=False, fontsize=7, loc="lower right")
+    fig.suptitle("Data efficiency on the provisional 3k test subsample", fontsize=10)
+    fig.tight_layout(); fig.savefig(R("figures", "data_efficiency_subsample3000.png")); plt.close(fig)
+
+
 def main(df=None):
     os.makedirs(R("figures"), exist_ok=True)
     tables()
@@ -209,6 +246,8 @@ def main(df=None):
     fig_learning_curve()
     fig_data(df)
     fig_fpr("test_subsample_3000_PROVISIONAL", "_subsample3000")
+    fig_auc("test_subsample_3000_PROVISIONAL", "_subsample3000")
+    fig_data_efficiency()
     print("figures:", sorted(os.listdir(R("figures"))))
 
 

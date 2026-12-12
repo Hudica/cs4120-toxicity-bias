@@ -1,0 +1,24 @@
+{
+  "name": "l1_80k_lr2e-4",
+  "train": "data/train_20k.csv,data/train_extra60k_a.csv,data/train_extra60k_b.csv",
+  "n_train": 80000,
+  "lr": 0.0002,
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "batch": 32,
+  "steps": 2500,
+  "epochs": 1.0,
+  "mix": 0.5,
+  "drop_band": null,
+  "trainable_params": 13631488,
+  "dev_auroc_step0": 0.819384212755875,
+  "best": {
+    "dev_auroc": 0.9587707111248328,
+    "step": 2500
+  },
+  "train_s": 9141.441586017609,
+  "train_gpu_hours": 2.539289329449336,
+  "peak_mem_gb": 21.743287563323975,
+  "device": "NVIDIA GeForce RTX 5090"
+}
