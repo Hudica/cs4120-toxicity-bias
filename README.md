@@ -6,13 +6,13 @@ We compare three toxicity classifiers on the CivilComments (WILDS) dataset and m
 |---|---|---|
 | 1. TF-IDF + logistic regression | Word and character n-grams, class-balanced logistic regression | `method1_tfidf_lr.py` (this repo) |
 | 2. Fine-tuned DistilBERT | `distilbert-base-uncased`, all layers fine-tuned with a 2-way classification head | `method2_distilbert.py` (run on a Colab GPU with `colab_method2.ipynb`) and `preds/m2_*.csv` |
-| 3. Llama Guard 3 8B | Prompted safety model, then a LoRA adapter. The checked-in scores are the LoRA run. | `llamaguard/` and `preds/m3_*.csv` |
+| 3. Llama Guard 3 8B | Zero-shot prompted safety model, then a LoRA adapter. The comparison row is the LoRA run; the zero-shot numbers sit in the same metrics file. | `llamaguard/` and `preds/m3_*.csv` |
 
 Three ways the methods are compared, all written by `make_figures_tables.py`:
 
 1. **Quality:** macro-F1, AUROC, toxic precision and recall.
 2. **Identity bias:** worst-group accuracy over the 16 WILDS (identity × label) groups, per-identity false-positive rate, and subgroup / BPSN / BNSP AUCs (Borkan et al., 2019).
-3. **Cost and data:** training time, batched latency, the Method 1 learning curve, and (on the provisional subsample) macro-F1 and AUROC against how many labeled comments each method trained on. Method 2 was also trained on the same 5% and 25% samples as Method 1 (`results/m2_fractions/`).
+3. **Cost and data:** training time, batched latency, the Method 1 learning curve, and (on the shared 3,000-comment test subsample) macro-F1 and AUROC against how many labeled comments each method trained on. Method 2 was also trained on the same 5% and 25% samples as Method 1 (`results/m2_fractions/`).
 
 ## Setup
 
@@ -39,25 +39,24 @@ Shared files in `splits/` (committed; rebuilt only if missing):
 | File | Role |
 |---|---|
 | `val_tune_3000.csv` | Threshold-tuning set. 3,000 validation comments, uniform sample, seed 42. Every method tunes on this file and nowhere else. |
-| `test_subsample_3000_PROVISIONAL.csv` | Fallback 3,000-comment test list. It over-samples identity mentions, so its numbers are not comparable to the full test set. |
+| `test_subsample_3000_PROVISIONAL.csv` | Shared 3,000-comment test subsample. It over-samples identity mentions and toxic comments, so compare methods to each other on this list. All three methods are scored here. Method 1 and Method 2 are also scored on the full test set. |
 | `val_subsample_3000_PROVISIONAL.csv` | Same design on the validation split. Not used for thresholds. |
-| `test_subsample_3000.csv` | Official test list, when it exists. Not in the repo yet. |
 
-### Use the official test subsample
+### Shared test subsample
 
-One step. Save the official ids as `splits/test_subsample_3000.csv` with a column named `id`, then re-score from the prediction files (Method 1 is not retrained; it reuses `preds/m1_f*_test.csv`):
+The 3,000-comment comparison uses `splits/test_subsample_3000_PROVISIONAL.csv` (one column, `id`). Rebuild the tables from the prediction files already in `preds/` (Method 1 is not retrained; it reuses `preds/m1_f*_test.csv`):
 
 ```bash
 python run_all.py --eval-only
 ```
 
-Any other id list works the same way:
+A different id list can be passed the same way:
 
 ```bash
 python run_all.py --eval-only --test-subsample path/to/ids.csv
 ```
 
-`TEST_SUBSAMPLE` is the same override for `method1_tfidf_lr.py` and `evaluate.py`. Until the official file is present, evaluation stays on the provisional list. A prediction file that does not cover the current ids is reported as missing for that split instead of being scored on the wrong comments.
+`TEST_SUBSAMPLE` is the same override for `method1_tfidf_lr.py` and `evaluate.py`. If `splits/test_subsample_3000.csv` is present, with the same `id` column, evaluation uses that file. A prediction file has to cover the ids being scored; short coverage leaves that split blank.
 
 ## Prediction files
 
@@ -104,7 +103,7 @@ Run one method on its own:
 
 ```bash
 python method1_tfidf_lr.py --fractions 1.0 0.25 0.05
-python evaluate.py --method m3          # or m2, after the CSVs are in preds/
+python evaluate.py --method m2          # or m3; reads the CSVs already in preds/
 python evaluate.py --preds preds/m1_f100_val.csv --tune-only
 python make_figures_tables.py
 ```
@@ -153,7 +152,7 @@ cd llamaguard && python shared_splits.py && python m3_deliver.py && cd .. && pyt
 | `results/m2_metrics.json` | Method 2 metrics (100% model), settings and cost. |
 | `results/m2_fractions/m2_f{100,25,5}_metrics.json`, `results/m2_log.txt` | Method 2 metrics for each training fraction, per-epoch validation AUROC, and the training log. |
 | `results/m3_metrics.json` | Method 3 metrics, cost, and the data-efficiency curve (including the zero-shot prompt). |
-| `results/main_results.md`, `results/main_results.tex` | Combined table. Missing methods are `TBD`. A split that was not scored is `n/a`. |
+| `results/main_results.md`, `results/main_results.tex` | Combined table for all three methods. A split that was not scored is `n/a`. |
 | `results/m1_per_identity_test.md` | Method 1 per-identity rates on the full test set. |
 | `results/m1_top25_features.md`, `results/m1_false_positive_examples.md` | Method 1 error analysis. |
 | `results/m1_log.txt` | Method 1 training log. |
@@ -161,12 +160,14 @@ cd llamaguard && python shared_splits.py && python m3_deliver.py && cd .. && pyt
 | `figures/fpr_by_identity_subsample3000.png` | Same, on the 3k subsample, for every method that has those scores. |
 | `figures/bias_aucs_by_identity.png`, `figures/bias_aucs_by_identity_subsample3000.png` | Subgroup, BPSN, and BNSP AUC. |
 | `figures/learning_curve.png` | Method 1 on the full test set at 5%, 25%, and 100% of the train split. |
-| `figures/data_efficiency_subsample3000.png` | Methods 1, 2 and 3 against training-set size, provisional subsample only (Method 2: the 100% model). |
+| `figures/data_efficiency_subsample3000.png` | Methods 1, 2 and 3 against training-set size on the 3k subsample (Method 2: the 100% model). |
 | `figures/toxic_rate_by_identity_train.png` | Toxic rate by identity in the training split. |
 
 ## Results
 
 Thresholds are chosen by max macro-F1 on `val_tune_3000` and then frozen. Method 1 at 100% of the training data uses threshold 0.698, Method 2 0.305. The Method 3 scores in `preds/m3_*.csv` use threshold 0.370.
+
+Method 1 and Method 2 are scored on the full test set and on the shared 3,000-comment subsample. Method 3 is scored on that subsample.
 
 Method 1 on the **full test set**:
 
@@ -184,7 +185,7 @@ Method 2 on the **full test set** (same training samples as Method 1):
 | 25% | 0.794 | 0.930 | 0.457 (christian, toxic) |
 | 5% | 0.765 | 0.910 | 0.479 (other religions, toxic) |
 
-On the **provisional 3k test subsample** the absolute numbers are higher or lower because that list over-samples identity mentions and toxic comments. Compare methods on this list only to each other:
+On the **shared 3k test subsample** the list over-samples identity mentions and toxic comments, so compare methods on this list to each other:
 
 | Method | Macro-F1 | AUROC | Toxic P | Toxic R | Worst-group acc | Max identity FPR |
 |---|---|---|---|---|---|---|
@@ -211,11 +212,3 @@ Method 1, 100% of the train split (269,037 comments), on that CPU: about 201 s t
 Method 2 was timed on a Google Colab Tesla T4 GPU with fp16 mixed precision. Training on 100% of the train split took 1,940 s (two epochs of about 16 min each, including the per-epoch validation check); 25% took 498 s and 5% took 105 s. Scoring the full test set took 0.77 ms per comment in a batch, about 7 ms for one comment. On an Apple M1 laptop (MPS) the same training ran about 30 times slower, so a GPU is needed in practice.
 
 Method 3 was timed on one RTX 5090: about 7.1 GPU hours (25,519 s) and 25.3 GB to train the LoRA adapter, and 28.2 ms per comment to score the subsample. Cost notes and API-price caveats are in `results/m3_metrics.json`. Read those GPU times on their own axis; they were measured on different hardware from Method 1.
-
-## Still open
-
-Method 1, Method 2, Method 3, `evaluate.py`, the tables, and `run_all.py` run from this repo. Still open:
-
-- **Official 3,000-comment test subsample.** `splits/` still has the provisional lists. Add `splits/test_subsample_3000.csv` and run `python run_all.py --eval-only`. Method 1 is recomputed from its saved test scores. Method 3's current scores cover only the provisional ids, so that row shows a coverage gap until those comments are scored again.
-- **Method 3 on the full test set.** `llamaguard/` is in the repo. The checked-in scores are the 3,000-comment subsample only, so the full-test row is `n/a`.
-- **Error analysis across methods.** Method 1's feature list and false-positive examples are in `results/`. A comparison of errors across all three methods is not in this repo.

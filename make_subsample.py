@@ -1,9 +1,11 @@
 """Fixed evaluation subsamples (seed 42).
 
-The two PROVISIONAL files over-sample identity mentions, so metrics on them are not
-comparable to the full test set. They stay in the repo as the fallback. The official
-3,000-comment test list, once it exists, is splits/test_subsample_3000.csv (column: id).
-evaluate.test_subsample_path() prefers that file, and this script never writes it.
+splits/test_subsample_3000_PROVISIONAL.csv is the shared 3,000-comment test list
+used by all three methods. It over-samples identity mentions, so metrics on it
+are compared across methods (the mix differs from the full test set). The same
+design on the validation split is splits/val_subsample_3000_PROVISIONAL.csv.
+evaluate.test_subsample_path() uses splits/test_subsample_3000.csv when that
+file is present (same id column); this script never writes that name.
 run_all.py rebuilds the files below only when they are missing.
 
 val_tune_3000.csv is the shared threshold-tuning set (3,000 val comments, uniform,

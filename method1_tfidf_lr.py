@@ -1,6 +1,6 @@
 """Method 1: TF-IDF (word 1-2-grams + char 3-5-grams) + logistic regression.
 
-Pipeline per training fraction (100%, 25%, 5% of the official train split, seed 42):
+Pipeline per training fraction (100%, 25%, 5% of the train split, seed 42):
   1. Fit the two TF-IDF vocabularies + IDF on the training fraction (if the fraction
      has > FIT_CAP comments, on a seeded random FIT_CAP-comment subset of it, to keep
      memory low). Then transform ALL training comments of the fraction with them.
@@ -9,8 +9,8 @@ Pipeline per training fraction (100%, 25%, 5% of the official train split, seed 
   2. LogisticRegression(class_weight='balanced', solver='lbfgs'), C in {0.25, 1, 4},
      chosen by AUROC on the FULL val split.
   3. Shared threshold protocol (evaluate.tune_threshold on splits/val_tune_3000.csv).
-  4. Evaluate on the full test split and on the 3,000-comment test subsample
-     (official splits/test_subsample_3000.csv if present, else the provisional file).
+  4. Evaluate on the full test split and on the shared 3,000-comment test subsample
+     (evaluate.test_subsample_path()).
 Also records training time and inference latency (the cost axis of the comparison).
 
 Usage: python method1_tfidf_lr.py [--fractions 1.0 0.25 0.05]
@@ -235,7 +235,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--fractions", nargs="+", type=float, default=[1.0, 0.25, 0.05])
     ap.add_argument("--test-subsample", default=None,
-                    help="CSV of test ids for the 3k subsample (default: official file if present)")
+                    help="CSV of test ids for the 3k subsample (default: the shared list in splits/)")
     args = ap.parse_args()
     if args.test_subsample:
         from evaluate import set_test_subsample

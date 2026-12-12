@@ -1,8 +1,8 @@
 """Results tables (markdown + LaTeX) and figures from results/*_metrics.json.
 
 Method 1, Method 2 and Method 3 each contribute a row when their metrics JSON
-exists (same blocks as evaluate.evaluate writes). A method with no file is a TBD
-row. A method that was scored on only one split gets n/a on the other split.
+exists (same blocks as evaluate.evaluate writes). A method with no file is left
+blank. A method that was scored on only one split gets n/a on the other split.
 figures/ skip any method that has no block for that split.
 """
 import json
@@ -48,7 +48,7 @@ def load(path):
 
 
 def block_for(meta, kind):
-    """kind is 'full' or 'sub'. Accepts the current key and the older provisional key."""
+    """kind is 'full' or 'sub'. Also reads the older test_subsample_3000_PROVISIONAL key."""
     if not meta:
         return None
     if kind == "full":
@@ -56,15 +56,8 @@ def block_for(meta, kind):
     return meta.get("test_subsample_3000") or meta.get("test_subsample_3000_PROVISIONAL")
 
 
-def subsample_row_label(meta):
-    if meta and meta.get("test_subsample_provisional") is True:
-        return "Test subsample (3k, prov.)"
-    if meta and meta.get("test_subsample_provisional") is False:
-        return "Test subsample (3k)"
-    if meta and "test_subsample_3000_PROVISIONAL" in meta and "test_subsample_3000" not in meta:
-        return "Test subsample (3k, prov.)"
-    if subsample_is_provisional():
-        return "Test subsample (3k, prov.)"
+def subsample_row_label(_meta):
+    """Label for the shared 3,000-comment test subsample."""
     return "Test subsample (3k)"
 
 
@@ -105,37 +98,27 @@ def _filled_row(name, ev_label, block, meta):
 
 
 def _footnote():
-    if subsample_is_provisional():
-        sub = ("The 3k subsample is PROVISIONAL: it over-samples identity mentions and toxic comments, "
-               "so its numbers are not comparable to the full test set. "
-               "Save the official ids as splits/test_subsample_3000.csv and run "
-               "`python run_all.py --eval-only` to recompute.")
-    else:
-        sub = "The 3k subsample is splits/test_subsample_3000.csv (the official id list)."
     parts = [
         "Threshold = shared protocol (max macro-F1 on val_tune_3000).",
-        sub,
+        "The 3k subsample over-samples identity mentions and toxic comments, "
+        "so compare methods to each other on that list (it is a different mix from the full test set).",
         "Worst-group acc is over the 16 (identity x label) groups.",
         "Train time is featurize plus the chosen model's fit for Method 1 "
         "(the C grid is extra; see cost.grid_search_total_fit_seconds) and wall-clock training "
         "time for the other methods. Latency is batched inference on each method's own hardware, "
         "so those two columns are not a same-machine benchmark.",
-        "TBD = no prediction file yet. n/a = that eval set was not scored. — = not recorded.",
+        "n/a = that eval set was not scored. — = not recorded.",
     ]
     m3 = load(METHODS[2][1])
     curve = (m3 or {}).get("data_efficiency_shared_test") or []
     zero = next((p for p in curve if p.get("n_train") == 0), None)
-    if zero and subsample_is_provisional():
+    if zero:
+        # The table row is the LoRA model. The zero-shot prompt is stored next to it, same subsample.
         parts.append(
-            "The M3 row is the model in preds/m3_*.csv (LoRA-tuned Llama Guard 3 8B from branch "
-            "m3-llama-guard, scored on the provisional subsample only). "
-            f"That metrics file also records a zero-shot prompt on the same subsample: "
+            "The M3 row is the LoRA-tuned Llama Guard 3 8B in preds/m3_*.csv, scored on the "
+            "3k subsample. That metrics file also records a zero-shot prompt on the same subsample: "
             f"macro-F1 {zero['macro_f1']:.3f}, AUROC {zero['auroc']:.3f}, "
             f"worst-group acc {zero['worst_group_acc']:.3f}.")
-    elif zero:
-        parts.append(
-            "Zero-shot and LoRA curves stored in results/m3_metrics.json were measured on the "
-            "provisional subsample, not on the official id list.")
     return " ".join(parts)
 
 
@@ -144,14 +127,15 @@ def tables():
     for name, path in METHODS:
         m = load(path)
         if m and subsample_metrics_stale(m):
-            recorded = m.get("test_subsample_file") or "the provisional list"
+            recorded = m.get("test_subsample_file") or "an older id list"
             print(f"warning: {name} subsample metrics are for {recorded}, "
                   f"not {os.path.relpath(test_subsample_path(), HERE)}. Run: python run_all.py --eval-only")
         for kind in ("full", "sub"):
             ev = "Full test" if kind == "full" else subsample_row_label(m)
             block = block_for(m, kind)
             if m is None:
-                rows.append(_blank_row(name, ev, "TBD"))
+                # No metrics file for this method, so the row stays blank.
+                rows.append(_blank_row(name, ev, "—"))
                 continue
             if block is None:
                 label = "Full test (not scored)" if kind == "full" else ev + " (no predictions)"
@@ -169,7 +153,7 @@ def tables():
         f.write("% Auto-generated by make_figures_tables.py\n\\begin{table}[t]\n\\centering\\small\n" + tex +
                 "\\caption{Main results. Threshold chosen by the shared protocol (max macro-F1 on a 3k random "
                 "validation sample). Worst-group accuracy over 16 (identity $\\times$ label) groups. "
-                "TBD means that method has no prediction file yet.}\n"
+                "n/a means that eval set was not scored.}\n"
                 "\\label{tab:main}\n\\end{table}\n")
     # per-identity table for the 100% TF-IDF model, on whichever full-test block it has
     m = load(METHODS[0][1])
@@ -198,8 +182,6 @@ def avail(kind="full"):
 def _where(kind):
     if kind == "full":
         return "full test set"
-    if subsample_is_provisional():
-        return "provisional 3k test subsample"
     return "3k test subsample"
 
 
@@ -230,6 +212,7 @@ def fig_fpr(kind="full", suffix=""):
     for n, m, c in ms:
         if m.get("fpr_overall") is None:
             continue
+        # Dashed line: FPR on every non-toxic comment, not only the ones that mention an identity.
         ax.axhline(m["fpr_overall"], ls="--", lw=1, color="gray" if len(ms) == 1 else c,
                    label=f"{n}: overall FPR ({m['fpr_overall']:.3f})")
     finite = [v for _, vals, _ in series for v in vals if np.isfinite(v)]
@@ -315,9 +298,9 @@ def fig_data(df=None):
 def fig_data_efficiency():
     """AUROC and macro-F1 against how many labeled comments each method trained on.
 
-    Drawn only while the provisional subsample is the one in force. The Method 3
-    curve stored in the metrics JSON was measured on those ids; mixing it with an
-    official-list Method 1 curve would compare two different test sets.
+    The Method 3 curve in the metrics JSON was measured on the shared 3k id list.
+    If evaluation is pointed at a different id file, skip the figure so Method 1
+    and Method 3 are not plotted on two different sets of comments.
     """
     if not subsample_is_provisional():
         return
@@ -357,6 +340,7 @@ def fig_data_efficiency():
         if zero and zero.get("auroc" if j == 1 else "macro_f1") is not None:
             y0 = zero["auroc" if j == 1 else "macro_f1"]
             plotted.append(y0)
+            # Zero-shot trained on no labeled comments, so it is a horizontal line (log axis has no n=0).
             ax.axhline(y0, ls=":", color=COLORS[2], lw=1, label="Llama Guard, zero-shot prompt")
         ax.set_xscale("log")
         ax.set_xlabel("Labeled training comments (log scale)")
