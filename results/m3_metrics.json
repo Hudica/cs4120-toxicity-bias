@@ -16,9 +16,6 @@
   "train_data": "llamaguard data/train_informative160k.csv: all 110,642 training comments with a non-zero toxicity or subtype score + 49,358 random all-zero ones",
   "n_train": 160000,
   "selection": "configuration chosen on dev_4k / val_3k / val_tune_3000 AUROC; only this run scored on test",
-  "threshold": 0.3702253997325897,
-  "threshold_rule": "max macro-F1 on splits/val_tune_3000.csv (shared protocol)",
-  "val_tune_macro_f1": 0.8283102571793941,
   "cost": {
     "train_seconds_featurize_plus_final_fit": 25519.3,
     "batch_latency_ms_per_comment": 28.2,
@@ -125,7 +122,15 @@
       }
     }
   ],
-  "test_subsample_3000_PROVISIONAL": {
+  "threshold": 0.3702253997325897,
+  "threshold_rule": "max macro-F1 on splits/val_tune_3000.csv (shared protocol)",
+  "val_tune_macro_f1": 0.8283102571793941,
+  "val_tune_coverage": "3000/3000",
+  "test_subsample_file": "splits/test_subsample_3000_PROVISIONAL.csv",
+  "test_subsample_provisional": true,
+  "test_full_note": "no full-test predictions (3000 rows matched the test split of 133781). Add preds/m3_test.csv to fill this row.",
+  "test_subsample_coverage": "3000/3000",
+  "test_subsample_3000": {
     "n": 3000,
     "n_toxic": 974,
     "threshold": 0.3702253997325897,

@@ -1,7 +1,13 @@
-"""PROVISIONAL fixed evaluation subsamples (seed 42).
+"""Fixed evaluation subsamples (seed 42).
 
-PROVISIONAL: placeholder until the official 3,000-comment subsample exists (TODO).
-The files are committed; run_all.py only rebuilds them if they are missing.
+The two PROVISIONAL files over-sample identity mentions, so metrics on them are not
+comparable to the full test set. They stay in the repo as the fallback. The official
+3,000-comment test list, once it exists, is splits/test_subsample_3000.csv (column: id).
+evaluate.test_subsample_path() prefers that file, and this script never writes it.
+run_all.py rebuilds the files below only when they are missing.
+
+val_tune_3000.csv is the shared threshold-tuning set (3,000 val comments, uniform,
+seed 42). It is not a placeholder: do not replace it with the oversampled val subsample.
 
 Writes (ids only):
   splits/test_subsample_3000_PROVISIONAL.csv

@@ -9,7 +9,8 @@ Pipeline per training fraction (100%, 25%, 5% of the official train split, seed 
   2. LogisticRegression(class_weight='balanced', solver='lbfgs'), C in {0.25, 1, 4},
      chosen by AUROC on the FULL val split.
   3. Shared threshold protocol (evaluate.tune_threshold on splits/val_tune_3000.csv).
-  4. Evaluate on the full test split and on the PROVISIONAL 3,000-comment test subsample.
+  4. Evaluate on the full test split and on the 3,000-comment test subsample
+     (official splits/test_subsample_3000.csv if present, else the provisional file).
 Also records training time and inference latency (the cost axis of the comparison).
 
 Usage: python method1_tfidf_lr.py [--fractions 1.0 0.25 0.05]
@@ -31,7 +32,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 from data import load_civilcomments, get_split, IDENTITIES
-from evaluate import evaluate, tune_threshold
+from evaluate import VAL_TUNE_CSV, evaluate, test_subsample_path, tune_threshold
 
 SEED = 42
 C_GRID = [0.25, 1.0, 4.0]
@@ -104,6 +105,7 @@ def run_fraction(df, frac, log):
     tag = f"f{int(round(frac * 100))}"
     tr = get_split(df, "train")
     if frac < 1.0:
+        # Separate draw of this fraction (seed 42), redrawn for each fraction.
         tr = tr.sample(frac=frac, random_state=SEED).reset_index(drop=True)
     va, te = get_split(df, "val"), get_split(df, "test")
     log(f"[{tag}] train n={len(tr)}")
@@ -136,8 +138,10 @@ def run_fraction(df, frac, log):
     pd.DataFrame({"id": va["id"], "score": va_s, "split": "val"}).to_csv(R("preds", f"m1_{tag}_val.csv"), index=False)
 
     # 3. Shared threshold protocol: tune on the fixed 3,000-comment val sample only
-    tune_ids = set(pd.read_csv(R("splits", "val_tune_3000.csv"))["id"])
+    tune_ids = set(pd.read_csv(VAL_TUNE_CSV)["id"])
     m = va["id"].isin(tune_ids).values
+    if int(m.sum()) < len(tune_ids):
+        log(f"[{tag}] warning: scored {int(m.sum())} of {len(tune_ids)} shared tuning ids")
     thr, f_at = tune_threshold(va["y"].values[m], va_s[m])
     log(f"[{tag}] best C={best_c}; shared-protocol threshold={thr:.4f} (val_tune macro-F1 {f_at:.4f})")
 
@@ -152,9 +156,14 @@ def run_fraction(df, frac, log):
         clf.predict_proba(feat.transform_chunk([txt]))
         single.append(time.perf_counter() - t3)
     res_full = evaluate(te["y"].values, te_s, te[IDENTITIES], thr)
-    sub_ids = set(pd.read_csv(R("splits", "test_subsample_3000_PROVISIONAL.csv"))["id"])
+    sub_path = test_subsample_path()
+    sub_ids = set(pd.read_csv(sub_path)["id"])
     sm = te["id"].isin(sub_ids).values
-    res_sub = evaluate(te["y"].values[sm], te_s[sm], te.loc[sm, IDENTITIES], thr)
+    n_hit = int(sm.sum())
+    sub_rel = os.path.relpath(sub_path, HERE).replace("\\", "/")
+    if n_hit < 0.9 * len(sub_ids):
+        log(f"[{tag}] warning: test predictions cover {n_hit}/{len(sub_ids)} ids in {sub_rel}")
+    res_sub = evaluate(te["y"].values[sm], te_s[sm], te.loc[sm, IDENTITIES], thr) if n_hit else None
 
     meta = {
         "method": "TF-IDF (word 1-2 + char_wb 3-5) + LogisticRegression(class_weight=balanced)",
@@ -173,13 +182,24 @@ def run_fraction(df, frac, log):
                               "logical_cpus": os.cpu_count(), "gpu": "none",
                               "os": platform.system(), "python": platform.python_version()}},
     }
+    payload = {
+        **meta, "test_full": res_full,
+        "test_subsample_file": sub_rel,
+        "test_subsample_provisional": "PROVISIONAL" in os.path.basename(sub_path),
+        "test_subsample_coverage": f"{n_hit}/{len(sub_ids)}",
+    }
+    if res_sub is not None:
+        payload["test_subsample_3000"] = res_sub
+    else:
+        payload["test_subsample_note"] = f"predictions cover {n_hit}/{len(sub_ids)} ids in {sub_rel}"
     with open(R("results", f"m1_{tag}_metrics.json"), "w", encoding="utf-8") as f:
-        json.dump({**meta, "test_full": res_full, "test_subsample_3000_PROVISIONAL": res_sub}, f, indent=2)
+        json.dump(payload, f, indent=2)
     log(f"[{tag}] TEST full: macroF1={res_full['macro_f1']:.4f} AUROC={res_full['auroc']:.4f} "
         f"P={res_full['toxic_precision']:.4f} R={res_full['toxic_recall']:.4f} "
         f"WGA={res_full['worst_group_acc']:.4f} ({res_full['worst_group']})")
-    log(f"[{tag}] TEST sub3000: macroF1={res_sub['macro_f1']:.4f} AUROC={res_sub['auroc']:.4f} "
-        f"WGA={res_sub['worst_group_acc']:.4f} ({res_sub['worst_group']})")
+    if res_sub is not None:
+        log(f"[{tag}] TEST sub3000 ({sub_rel}): macroF1={res_sub['macro_f1']:.4f} "
+            f"AUROC={res_sub['auroc']:.4f} WGA={res_sub['worst_group_acc']:.4f} ({res_sub['worst_group']})")
 
     # Top positive-weight features of the 100% model (input to error_analysis.py)
     if frac == 1.0:
@@ -193,12 +213,18 @@ def run_fraction(df, frac, log):
 def main(fractions=(1.0, 0.25, 0.05), df=None):
     for d in ("preds", "results"):
         os.makedirs(R(d), exist_ok=True)
-    with open(R("results", "m1_log.txt"), "w", encoding="utf-8") as logf:
+    log_path = R("results", "m1_log.txt")
+    # A 5% smoke run must not erase the full-run log the report quotes.
+    log_mode = "a" if 1.0 not in fractions and os.path.exists(log_path) else "w"
+    with open(log_path, log_mode, encoding="utf-8") as logf:
         def log(msg):
             line = time.strftime("%H:%M:%S ") + msg
             print(line, flush=True)
             logf.write(line + "\n")
             logf.flush()
+        if log_mode == "a":
+            logf.write("\n")
+            log(f"partial run, fractions={list(fractions)} (full-run log kept above)")
         if df is None:
             df = load_civilcomments()
         for frac in fractions:
@@ -208,4 +234,10 @@ def main(fractions=(1.0, 0.25, 0.05), df=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--fractions", nargs="+", type=float, default=[1.0, 0.25, 0.05])
-    main(ap.parse_args().fractions)
+    ap.add_argument("--test-subsample", default=None,
+                    help="CSV of test ids for the 3k subsample (default: official file if present)")
+    args = ap.parse_args()
+    if args.test_subsample:
+        from evaluate import set_test_subsample
+        set_test_subsample(args.test_subsample)
+    main(args.fractions)
