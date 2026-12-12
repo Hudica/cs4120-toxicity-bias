@@ -7,3 +7,7 @@ data/
 llamaguard/checkpoints/
 *.npy
 llamaguard/results/**/errors/
+
+# Method 2 (DistilBERT): fine-tuned checkpoints (about 255 MB each) and --smoke outputs
+checkpoints/
+smoke/

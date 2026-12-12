@@ -1,0 +1,53 @@
+{
+  "method": "DistilBERT (distilbert-base-uncased), fine-tuned",
+  "train_fraction": 1.0,
+  "n_train": 269037,
+  "hyperparameters": {
+    "max_len": 128,
+    "batch_size": 32,
+    "lr": 2e-05,
+    "weight_decay": 0.01,
+    "warmup": 0.06,
+    "schedule": "linear",
+    "max_epochs": 2,
+    "grad_clip": 1.0,
+    "seed": 42,
+    "mixed_precision": "fp16"
+  },
+  "share_truncated": 0.22125,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 0.20853880910002595,
+      "val_select_auroc": 0.934338411488949,
+      "epoch_seconds": 961.4
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.15632701828061416,
+      "val_select_auroc": 0.9371548403806468,
+      "epoch_seconds": 961.7
+    }
+  ],
+  "best_epoch": 2,
+  "cost": {
+    "train_seconds_featurize_plus_final_fit": 1939.5,
+    "train_seconds": 1939.5,
+    "batch_inference_seconds_test": 103.02,
+    "batch_latency_ms_per_comment": 0.77,
+    "single_comment_latency_ms_median": 7.165,
+    "single_comment_latency_ms_p95": 12.396,
+    "n_parameters": 66955010,
+    "hardware": {
+      "device": "cuda",
+      "cpu": "x86_64",
+      "logical_cpus": 2,
+      "gpu": "Tesla T4",
+      "os": "Linux",
+      "python": "3.13.16",
+      "torch": "2.14.1+cu130"
+    }
+  },
+  "training_script": "method2_distilbert.py (run on Colab with colab_method2.ipynb)",
+  "fraction_runs": "5% and 25% runs: preds/m2_fractions/, results/m2_fractions/"
+}

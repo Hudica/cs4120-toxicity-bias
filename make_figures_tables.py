@@ -364,10 +364,10 @@ def fig_data_efficiency():
         lo = min(plotted) - 0.05 if plotted else 0.5
         ax.set_ylim(max(0.4, lo), 1.0)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=8,
-               bbox_to_anchor=(0.5, -0.02))
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), frameon=False, fontsize=8,
+               bbox_to_anchor=(0.5, 0.0))
     fig.suptitle(f"Data efficiency on the {_where('sub')}", fontsize=10)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.07, 1, 1))  # leave room for the legend under the axis labels
     fig.savefig(R("figures", "data_efficiency_subsample3000.png"))
     plt.close(fig)
 
