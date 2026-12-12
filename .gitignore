@@ -2,3 +2,8 @@
 __pycache__/
 *.pyc
 data/
+
+# Method 3 (llamaguard/): LoRA adapters (640 MB each) and hidden-state dumps
+llamaguard/checkpoints/
+*.npy
+llamaguard/results/**/errors/

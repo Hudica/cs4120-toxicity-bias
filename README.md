@@ -5,8 +5,8 @@ We compare three toxicity classifiers on the CivilComments (WILDS) dataset and m
 | Method | What it is | Where it lives |
 |---|---|---|
 | 1. TF-IDF + logistic regression | Word and character n-grams, class-balanced logistic regression | `method1_tfidf_lr.py` (this repo) |
-| 2. Fine-tuned DistilBERT | Fine-tuned transformer classifier | Not in this repo yet. Drop `preds/m2_*.csv` (format below). |
-| 3. Llama Guard 3 8B | Prompted safety model; the scores checked in here are the LoRA-tuned run | Scores in `preds/m3_*.csv`. Training code is on branch `m3-llama-guard` (PR #1), not merged here. |
+| 2. Fine-tuned DistilBERT | Fine-tuned transformer classifier | Not trained in this repo yet. Drop `preds/m2_*.csv` (format below); the table stays `TBD` until then. |
+| 3. Llama Guard 3 8B | Prompted safety model, then a LoRA adapter. The checked-in scores are the LoRA run. | `llamaguard/` and `preds/m3_*.csv` |
 
 Three ways the methods are compared, all written by `make_figures_tables.py`:
 
@@ -109,13 +109,26 @@ python make_figures_tables.py
 
 `--quick` rewrites only the 5% prediction and metrics files and appends to `results/m1_log.txt`. It does not delete the 100% or 25% results. The full run replaces `results/m1_log.txt`.
 
-Method 3's training and GPU scoring commands are in `llamaguard/README.md` on branch `m3-llama-guard`. This checkout does not include that code. The numbers below are rebuilt from the prediction files already in `preds/` with `python run_all.py --eval-only` (CPU, no model download).
+Method 2 has no training script here. When `preds/m2_val.csv` (or `preds/m2_val_tune.csv`) and `preds/m2_test.csv` or `preds/m2_test_sub.csv` are added, `python run_all.py --eval-only` fills the DistilBERT rows. Until those files exist, both Method 2 rows stay `TBD`.
+
+Method 3 lives in `llamaguard/`. GPU training and scoring are documented in `llamaguard/README.md` (extra dependencies in `llamaguard/requirements.txt`). The numbers in the table below are rebuilt on CPU from the prediction files already in `preds/`:
+
+```bash
+python run_all.py --eval-only
+```
+
+To rebuild those prediction files from the saved Llama Guard scores (still CPU, no model download):
+
+```bash
+cd llamaguard && python shared_splits.py && python m3_deliver.py && cd .. && python run_all.py --eval-only
+```
 
 ## Expected outputs
 
 | Path | Contents |
 |---|---|
-| `preds/` | Scores. Method 1: `m1_f{100,25,5}_{val,test}.csv`. Method 3: `m3_val_tune.csv`, `m3_test_sub.csv`. |
+| `preds/` | Scores. Method 1: `m1_f{100,25,5}_{val,test}.csv`. Method 3: `m3_val_tune.csv`, `m3_test_sub.csv`. Method 2: `m2_*.csv` once they are added. |
+| `llamaguard/` | Method 3 code and the saved scores used to rebuild `preds/m3_*.csv`. |
 | `results/m1_f{100,25,5}_metrics.json` | Method 1 metrics, threshold, and timing. |
 | `results/m3_metrics.json` | Method 3 metrics, cost, and the data-efficiency curve (including the zero-shot prompt). |
 | `results/main_results.md`, `results/main_results.tex` | Combined table. Missing methods are `TBD`. A split that was not scored is `n/a`. |
@@ -167,11 +180,11 @@ Method 1, 100% of the train split (269,037 comments), on that CPU: about 201 s t
 
 Method 3 was timed on one RTX 5090: about 7.1 GPU hours (25,519 s) and 25.3 GB to train the LoRA adapter, and 28.2 ms per comment to score the subsample. Cost notes and API-price caveats are in `results/m3_metrics.json`. Read those GPU times on their own axis; they were measured on different hardware from Method 1.
 
-## Still depends on teammates
+## Still open
 
-Hudson's parts (Method 1, `evaluate.py`, the tables and figures, `run_all.py`) run from this repo. Still needed from teammates:
+Method 1, Method 3, `evaluate.py`, the tables, and `run_all.py` run from this repo. Still open:
 
-- **Vicente — Method 2.** Fine-tuned DistilBERT is not in the repo, so both rows are `TBD`. Add `preds/m2_*.csv` in the format above (and `preds/m2_meta.json` if train time and latency should appear), then `python run_all.py --eval-only`.
-- **Vicente — official 3,000-comment test subsample.** `splits/` still has the provisional lists. Add `splits/test_subsample_3000.csv` and run `python run_all.py --eval-only`. Method 1 will be recomputed from its saved test scores. Method 3's current scores only cover the provisional ids, so that row will show a coverage gap until the subsample is scored again.
-- **Jinghan — Method 3 code and a full-test run.** Training and scoring stay on branch `m3-llama-guard` (open PR #1). This branch only consumes `preds/m3_val_tune.csv` and `preds/m3_test_sub.csv`. There is no full-test prediction file, so the full-test row is `n/a`. Replacing the provisional subsample requires new Method 3 scores.
-- **Jinghan — error analysis across methods.** Method 1's feature list and false-positive examples are in `results/`. A write-up that compares all three methods' errors is not in this repo.
+- **Method 2 (DistilBERT).** Both rows are `TBD`. Add `preds/m2_*.csv` in the format above, and `preds/m2_meta.json` if train time and latency should appear, then run `python run_all.py --eval-only`.
+- **Official 3,000-comment test subsample.** `splits/` still has the provisional lists. Add `splits/test_subsample_3000.csv` and run `python run_all.py --eval-only`. Method 1 is recomputed from its saved test scores. Method 3's current scores cover only the provisional ids, so that row shows a coverage gap until those comments are scored again.
+- **Method 3 on the full test set.** `llamaguard/` is in the repo. The checked-in scores are the 3,000-comment subsample only, so the full-test row is `n/a`.
+- **Error analysis across methods.** Method 1's feature list and false-positive examples are in `results/`. A comparison of errors across all three methods is not in this repo.
