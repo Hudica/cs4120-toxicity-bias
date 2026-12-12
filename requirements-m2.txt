@@ -1,0 +1,7 @@
+# Method 2 (fine-tuned DistilBERT), on top of the repo's requirements.txt.
+# The reported results were produced on a Google Colab Tesla T4 with torch 2.14.1+cu130 and the
+# transformers release Colab installed on 2026-12-08 (colab_method2.ipynb). The script also ran
+# locally with torch 2.15.0 and transformers 5.27.0 (Apple Silicon, MPS).
+# Training needs a GPU in practice: about 32 min on a T4, about 30x longer on an M1 laptop.
+torch>=2.1
+transformers>=4.40
