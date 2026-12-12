@@ -1,4 +1,4 @@
-"""Error-analysis seed for Method 1.
+"""Error analysis for Method 1 (the 100% TF-IDF + logistic regression model).
 
 1. Top-25 positive-weight features of the 100% TF-IDF+LR model, flagged when the
    n-gram contains an identity term (lexicon below; matching is on the feature text).
