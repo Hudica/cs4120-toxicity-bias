@@ -8,9 +8,9 @@ Reads the WILDS CivilComments metadata CSV (all_data_with_identities.csv) and wr
                     (150/150 per cell, as the check-in describes, would give ~42% toxic;
                     pass --toxic-per-identity 150 --nontoxic-per-identity 150 for that.)
 
-If the team's official subsample already exists, skip this and pass it to
-run_llamaguard.py directly; the scoring script only needs comment_text, the label and
-the identity columns.
+The shared 3,000-comment lists already live in ../splits/. This script builds
+Method 3's own copies under llamaguard/data/ when you rescore from scratch.
+The scoring script only needs comment_text, the label and the identity columns.
 """
 import argparse
 import os

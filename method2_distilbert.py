@@ -1,6 +1,6 @@
 """Method 2: fine-tuned DistilBERT (distilbert-base-uncased) for binary toxicity.
 
-Pipeline per training fraction (100%, 25%, 5% of the official train split, seed 42,
+Pipeline per training fraction (100%, 25%, 5% of the train split, seed 42,
 the same fractions and sampling as Method 1):
   1. Tokenize with DistilBERT's WordPiece tokenizer (lowercased). Unknown words are split
      into known sub-word pieces (e.g. "idiotic" -> "idiot", "##ic"), so there is no OOV
@@ -12,7 +12,7 @@ the same fractions and sampling as Method 1):
      keep the epoch with the best AUROC (model selection uses val only, never test).
   4. Shared threshold protocol (evaluate.tune_threshold on splits/val_tune_3000.csv).
   5. Evaluate on the full test split and on the shared 3,000-comment test subsample
-     (evaluate.test_subsample_path(): the official list if present, else the provisional one).
+     (evaluate.test_subsample_path()).
 Score = softmax P(toxic). Records training time, per-comment inference latency and
 hardware (cost axis). Runs on an NVIDIA GPU (cuda, fp16 mixed precision), Apple Silicon
 (mps) or CPU. The reported results were produced on a Colab T4 GPU (colab_method2.ipynb).

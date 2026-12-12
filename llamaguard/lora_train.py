@@ -193,6 +193,7 @@ def main():
     log.write(json.dumps({"step": 0, "dev_auroc": auc0}) + "\n")
     best = {"dev_auroc": auc0, "step": 0}
 
+    # One shuffled pass per epoch, repeated until there are enough comments for every step.
     order = []
     while len(order) < steps * args.batch:
         perm = list(range(len(ids_tr)))
@@ -216,6 +217,7 @@ def main():
                 z = decision_logit(model, ids_tr, mb, pad, args.device, safe_id, unsafe_id)
                 a = 0.0
             bce = F.binary_cross_entropy_with_logits(z, t, reduction="none")
+            # Divide by the full batch, not the micro-batch, so the accumulated gradient matches one step.
             loss = (w * (bce + args.aux_weight * a)).sum() / len(batch)
             loss.backward()
             step_loss[-1] += loss.item()
@@ -238,6 +240,7 @@ def main():
             print(json.dumps(rec), flush=True)
             log.write(json.dumps(rec) + "\n")
             log.flush()
+            # Keep the adapter with the best dev AUROC. The untrained model at step 0 can win.
             if auc > best["dev_auroc"]:
                 best = {"dev_auroc": auc, "step": step}
                 model.save_pretrained(os.path.join(out, "best"))

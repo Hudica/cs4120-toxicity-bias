@@ -15,14 +15,15 @@ changes the fairness numbers):
      and the 3,000-comment subsample). No per-identity thresholds, no tuning on test.
   Threshold-free metrics (AUROC, subgroup/BPSN/BNSP AUC) do not depend on t.
 
-TEST SUBSAMPLE. One step switches in the official 3,000-comment test list:
-save it as splits/test_subsample_3000.csv (one column, id) and re-run
-`python run_all.py --eval-only`. Until that file exists, evaluation uses
-splits/test_subsample_3000_PROVISIONAL.csv. Override either file with
+TEST SUBSAMPLE. The shared 3,000-comment test list is
+splits/test_subsample_3000_PROVISIONAL.csv (one column, id). It over-samples
+identity mentions, so those metrics are compared across methods. Method 1 and
+Method 2 are also scored on the full test set. Evaluation uses
+splits/test_subsample_3000.csv when that file exists (same column). Override either file with
 --test-subsample or the TEST_SUBSAMPLE environment variable.
 
-PREDICTION FILES. Method 2 and Method 3 are scored from CSVs, not from their
-training code, so either teammate can drop results in without editing this file.
+PREDICTION FILES. Method 2 and Method 3 are scored from the CSVs in preds/.
+Method 1 writes its own prediction files when it trains.
 
   Columns: id, score, split
     id     CivilComments comment id
@@ -69,7 +70,7 @@ TEST_SUBSAMPLE_PROVISIONAL = os.path.join(HERE, "splits", "test_subsample_3000_P
 # A file that misses a handful of ids (the loader drops 2 empty comments) still counts.
 # A file scored on a different 3,000-id list does not.
 COVERAGE_MIN = 0.9
-# Prefixes whose training code lives with a teammate. Method 1 writes its own preds.
+# Method 2 and Method 3 are scored from preds/. Method 1 writes its own files.
 SCORE_PREFIXES = ("m2", "m3")
 M1_PREFIXES = ("m1_f100", "m1_f25", "m1_f5")
 DEFAULT_METHOD = {"m2": "Fine-tuned DistilBERT", "m3": "Llama Guard 3 8B"}
@@ -109,7 +110,8 @@ def test_subsample_path(explicit=None):
     """CSV of test ids for the shared 3,000-comment subsample.
 
     Resolution order: explicit argument, set_test_subsample(), TEST_SUBSAMPLE,
-    splits/test_subsample_3000.csv if it exists, otherwise the provisional file.
+    splits/test_subsample_3000.csv if it exists, otherwise
+    splits/test_subsample_3000_PROVISIONAL.csv.
     """
     if explicit:
         return explicit
@@ -133,7 +135,7 @@ def recorded_subsample_file(meta):
         return None
     if meta.get("test_subsample_file"):
         return meta["test_subsample_file"]
-    # Written before test_subsample_file existed: the provisional list only.
+    # Older metrics files stored the subsample block under this key.
     if "test_subsample_3000_PROVISIONAL" in meta and "test_subsample_3000" not in meta:
         return "splits/test_subsample_3000_PROVISIONAL.csv"
     return None
@@ -172,6 +174,7 @@ def tune_threshold(y_true, scores):
     macro = (f1_pos + f1_neg) / 2
     best = macro.max()
     cand = np.where(np.isclose(macro, best))[0]
+    # Several thresholds can tie on macro-F1; take the one closest to 0.5.
     i = cand[np.argmin(np.abs(thr[cand] - 0.5))]
     return float(thr[i]), float(macro[i])
 
@@ -200,6 +203,8 @@ def evaluate(y_true, scores, identities, threshold):
             groups[f"{g}_{name}"] = {"n": int(gm.sum()),
                                      "acc": float((pred[gm] == y[gm]).mean()) if gm.any() else None}
         neg = m & (y == 0)
+        # BPSN: background toxic plus this identity's non-toxic comments.
+        # BNSP: background non-toxic plus this identity's toxic comments.
         bpsn = (bg & (y == 1)) | neg
         bnsp = (bg & (y == 0)) | (m & (y == 1))
         per_id[g] = {
@@ -214,6 +219,7 @@ def evaluate(y_true, scores, identities, threshold):
         gm = none & (y == lab)
         out[f"none_{name}"] = {"n": int(gm.sum()),
                                "acc": float((pred[gm] == y[gm]).mean()) if gm.any() else None}
+    # Worst-group accuracy is the lowest accuracy among the 16 identity x label groups.
     valid = {k: v for k, v in groups.items() if v["acc"] is not None}
     worst = min(valid, key=lambda k: valid[k]["acc"])
     out["worst_group_acc"] = valid[worst]["acc"]
@@ -366,6 +372,7 @@ def score_method(prefix, df, out_path=None):
         "test_subsample_file": rel,
         "test_subsample_provisional": bool(provisional),
     }
+    # Full-test row needs scores for almost every test comment. A short file leaves that row unscored.
     if len(test_m) >= COVERAGE_MIN * n_test:
         computed["test_full"] = evaluate(test_m["y"].values, test_m["score"].values, test_m[IDENTITIES], thr)
     else:
@@ -408,15 +415,15 @@ def score_method(prefix, df, out_path=None):
 
 
 def score_saved_methods(df):
-    """Score Method 2 and Method 3 when their prediction files are present.
+    """Score Method 2 and Method 3 from the prediction files in preds/.
 
-    Missing files are a note, not an error: the results table shows those rows as TBD.
+    Both are checked in. A missing file is reported and that method is left out of the table.
     Returns short status lines for the run log.
     """
     notes = []
     for prefix in SCORE_PREFIXES:
         if not prediction_files(prefix):
-            notes.append(f"{prefix}: no preds/{prefix}_*.csv yet (results table stays TBD)")
+            notes.append(f"{prefix}: no preds/{prefix}_*.csv")
             continue
         meta = score_method(prefix, df)
         if meta is None:
@@ -432,7 +439,7 @@ def refresh_m1_subsample(df):
     """Recompute Method 1's subsample block when the id list has changed.
 
     Uses the threshold frozen at training time and the saved full-test scores, so
-    swapping in the official subsample does not retrain. No-ops when the metrics
+    a different id list does not retrain Method 1. No-ops when the metrics
     file is already for the current id list. Returns the prefixes that were rewritten.
     """
     sub_path = test_subsample_path()
@@ -479,7 +486,7 @@ def main():
     ap.add_argument("--split", default=None, help="keep only rows with this split value")
     ap.add_argument("--subsample", default=None, help="with --preds: CSV of ids to restrict to")
     ap.add_argument("--test-subsample", default=None,
-                    help="id list for the shared 3k test subsample (official file, or any other CSV)")
+                    help="CSV of ids for the shared 3k test subsample (column: id)")
     ap.add_argument("--threshold", type=float, default=None)
     ap.add_argument("--tune-only", action="store_true", help="print the shared-protocol threshold and exit")
     ap.add_argument("--out", default=None, help="output metrics JSON")

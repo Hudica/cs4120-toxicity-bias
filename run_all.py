@@ -4,11 +4,11 @@
     python run_all.py --quick         # train Method 1 on 5% only, then the same scoring and tables
     python run_all.py --eval-only     # do not train; rescore preds/ and rebuild tables and figures
 
-The 3,000-comment test subsample is splits/test_subsample_3000.csv when that file
-exists, and splits/test_subsample_3000_PROVISIONAL.csv otherwise. Point at a
-different id list with --test-subsample. After the official list is in place,
-`python run_all.py --eval-only` recomputes Method 1 from its saved test scores
-and scores Method 2 / Method 3 from preds/m2_*.csv and preds/m3_*.csv.
+The 3,000-comment test subsample is splits/test_subsample_3000_PROVISIONAL.csv,
+or splits/test_subsample_3000.csv when that file is present (same id column).
+Point at a different id list with --test-subsample. `python run_all.py --eval-only`
+recomputes Method 1's subsample block from its saved test scores and scores
+Method 2 and Method 3 from preds/m2_*.csv and preds/m3_*.csv.
 
 Steps:
   1. Download the dataset into data/ if it is missing (about 273 MB, once).
@@ -83,7 +83,7 @@ def main():
     if not args.eval_only:
         print_results(fractions)
     if notes:
-        print("\nPlug-in status")
+        print("\nScoring notes")
         for note in notes:
             print(" ", note)
     print(f"\nTest subsample: {evaluate.test_subsample_path()}")
